@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>소리 탐험대 - 악기를 만들며 배우는 비와 비율</title>
+  <style>
+    :root {
+      --coral: #FF6B6B; --teal: #4ECDC4; --sky: #45B7D1;
+      --sage: #96CEB4; --yellow: #FFEAA7; --purple: #A29BFE;
+      --pink: #FD79A8; --orange: #FDCB6E; --navy: #2d3436;
+      --gray: #636e72; --white: #ffffff;
+      --radius: 16px; --radius-sm: 10px;
+      --shadow: 0 4px 15px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 25px rgba(0,0,0,0.12);
+      --tr: 0.3s ease;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{font-size:16px;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;background:linear-gradient(135deg,#f0f4ff,#e8f0fe);color:var(--navy);min-height:100vh;overflow-x:hidden}
+
+    .header{position:fixed;top:0;left:0;right:0;height:56px;z-index:100;background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 8px rgba(0,0,0,0.06)}
+    .header h1{font-size:1.1rem;font-weight:800}
+    .header h1 span{color:var(--coral)}
+
+    .tab-bar{position:fixed;bottom:0;left:0;right:0;height:68px;z-index:100;background:rgba(255,255,255,0.98);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-around;box-shadow:0 -2px 12px rgba(0,0,0,0.06);padding-bottom:env(safe-area-inset-bottom,0)}
+    .tab-item{display:flex;flex-direction:column;align-items:center;flex:1;padding:6px 2px;cursor:pointer;border:none;background:none;color:var(--gray);transition:color var(--tr);font-family:inherit;position:relative}
+    .tab-item .tab-icon{font-size:1.4rem;line-height:1}
+    .tab-item .tab-label{font-size:0.6rem;font-weight:700;margin-top:2px;white-space:nowrap}
+    .tab-item.active{color:var(--sky)}
+    .tab-item.active::after{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:32px;height:3px;border-radius:0 0 3px 3px;background:var(--sky)}
+    .tab-item:active{transform:scale(0.93)}
+
+    .content{padding-top:56px;padding-bottom:84px;min-height:100vh}
+    .section{display:none;padding:16px;max-width:600px;margin:0 auto;animation:fadeIn 0.3s ease}
+    .section.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .section-title{font-size:1.3rem;font-weight:800;margin-bottom:4px;text-align:center}
+    .section-desc{font-size:0.8rem;color:var(--gray);text-align:center;margin-bottom:16px;line-height:1.5}
+    .card{background:var(--white);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+    .card-title{font-size:0.95rem;font-weight:700;margin-bottom:10px}
+
+    /* === Cups (beaker style) === */
+    .cups-row{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:12px 0;min-height:240px}
+    .cup-wrapper{display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform var(--tr)}
+    .cup-wrapper:active{transform:scale(0.95)}
+    .beaker{width:44px;height:160px;position:relative;border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(200,220,255,0.15),rgba(180,210,255,0.08));border:2px solid rgba(150,180,220,0.5);border-top:none;display:flex;flex-direction:column}
+    .beaker::before{content:'';position:absolute;top:-2px;left:-4px;right:-4px;height:4px;background:rgba(150,180,220,0.5);border-radius:2px}
+    .beaker-cell{width:100%;flex:1;border-top:1px dashed rgba(150,180,220,0.3);position:relative;transition:background 0.3s ease}
+    .beaker-cell:last-child{border-top:none}
+    .beaker-cell.filled{background:linear-gradient(180deg,#74b9ff,#0984e3)}
+    .beaker-cell.filled+.beaker-cell.filled{border-top-color:rgba(255,255,255,0.2)}
+    .beaker-cell .cell-num{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:0.45rem;font-weight:700;color:rgba(100,130,170,0.5);pointer-events:none}
+    .beaker-cell.filled .cell-num{color:rgba(255,255,255,0.7)}
+    .cup-label{font-size:0.6rem;font-weight:700;margin-top:4px;color:var(--gray)}
+    .cup-note{font-size:0.6rem;font-weight:800;margin-top:1px}
+    .selected-beaker{box-shadow:0 0 0 3px var(--sky),0 4px 12px rgba(69,183,209,0.3);border-radius:0 0 8px 8px}
+    .beaker.tapped{animation:cupTap 0.3s ease}
+    @keyframes cupTap{0%{transform:translateY(0)}30%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+    .cup-controls{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+    .cup-btn{padding:8px 14px;border:none;border-radius:var(--radius-sm);font-size:0.8rem;font-weight:700;cursor:pointer;transition:transform var(--tr);font-family:inherit}
+    .cup-btn:active{transform:scale(0.95)}
+    .cup-btn.add{background:var(--sky);color:white}
+    .cup-btn.remove{background:var(--coral);color:white}
+    .cup-btn.play-all{background:var(--teal);color:white}
+    .cup-btn.reset{background:#dfe6e9;color:var(--navy)}
+
+    /* === Scaffolding === */
+    .scaffold-card{background:linear-gradient(135deg,#667eea,#764ba2);color:white;position:relative;overflow:hidden}
+    .scaffold-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .scaffold-step{font-size:0.7rem;font-weight:700;opacity:0.9;white-space:nowrap}
+    .scaffold-progress{flex:1;height:6px;background:rgba(255,255,255,0.25);border-radius:3px;overflow:hidden}
+    .scaffold-fill{height:100%;background:var(--yellow);border-radius:3px;transition:width 0.5s ease}
+    .scaffold-title{font-size:1.05rem;font-weight:800;margin-bottom:6px}
+    .scaffold-story{font-size:0.78rem;line-height:1.6;opacity:0.92;margin-bottom:8px}
+    .scaffold-action{font-size:0.82rem;font-weight:700;background:rgba(255,255,255,0.2);padding:8px 12px;border-radius:var(--radius-sm);line-height:1.5}
+    .scaffold-complete{text-align:center;padding:16px}
+    .scaffold-complete .check{font-size:2rem;margin-bottom:4px}
+    .string-row.locked{opacity:0.35;pointer-events:none}
+    .string-row.current-target{box-shadow:inset 0 0 0 2px var(--sky);border-radius:4px}
+
+    /* === Strings === */
+    .strings-area{background:linear-gradient(180deg,#FFF8E1,#FFF3CC);border-radius:var(--radius);padding:16px 12px;overflow-y:auto;max-height:420px}
+    .string-instrument{display:flex;flex-direction:column;gap:6px}
+    .string-row{display:flex;align-items:center;gap:6px;cursor:pointer;transition:transform var(--tr);padding:2px 0}
+    .string-row:active{transform:scale(0.98)}
+    .string-label{width:24px;text-align:center;font-size:0.6rem;font-weight:700;color:var(--gray)}
+    .string-visual{flex:1;height:20px;position:relative;border-radius:3px;background:rgba(139,105,20,0.08);overflow:hidden}
+    .string-fill{height:100%;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;transition:width 0.4s cubic-bezier(0.4,0,0.2,1)}
+    .string-line-inner{position:absolute;top:50%;left:0;right:0;height:2px;background:linear-gradient(90deg,#B8860B,#DAA520,#B8860B);transform:translateY(-50%);border-radius:1px}
+    .string-fill .ratio-tag{font-size:0.5rem;font-weight:700;color:white;background:rgba(0,0,0,0.3);padding:1px 4px;border-radius:3px;position:relative;z-index:1}
+    .string-info{width:52px;text-align:right;font-size:0.6rem;font-weight:600;color:var(--navy)}
+    .string-row.vibrating .string-line-inner{animation:strVib 0.1s ease-in-out 8}
+    @keyframes strVib{0%,100%{transform:translateY(-50%) scaleY(1)}50%{transform:translateY(-50%) scaleY(5)}}
+    .selected-string{background:rgba(69,183,209,0.15)!important;border-radius:4px}
+    /* === String Slider === */
+    .slider-area{margin-top:14px;padding:12px 0}
+    .slider-title{font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:8px;text-align:center}
+    .slider-track-wrap{position:relative;padding:24px 8px 6px}
+    .slider-markers{position:absolute;top:0;left:8px;right:8px;height:22px;pointer-events:none}
+    .slider-marker{position:absolute;transform:translateX(-50%);text-align:center;font-size:0.55rem;font-weight:700;line-height:1.2}
+    .slider-marker .marker-line{width:2px;height:10px;margin:0 auto 1px;border-radius:1px}
+    .slider-marker .marker-label{white-space:nowrap}
+    .slider-marker.target .marker-line{width:3px;height:14px;background:var(--coral)}
+    .slider-marker.target .marker-label{color:var(--coral);font-size:0.65rem;font-weight:800}
+    .slider-marker.ref .marker-line{background:#ccc}
+    .slider-marker.ref .marker-label{color:#bbb;font-size:0.5rem}
+    .target-zone{position:absolute;height:10px;background:rgba(255,107,107,0.18);border:2px dashed rgba(255,107,107,0.5);border-radius:5px;pointer-events:none;top:24px}
+    .string-slider{width:100%;-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;background:linear-gradient(90deg,#e0e0e0,#f0f0f0);outline:none;cursor:pointer;position:relative;z-index:2}
+    .string-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:white;border:3px solid var(--sky);box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer;transition:transform 0.15s}
+    .string-slider::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:white;border:3px solid var(--sky);box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer}
+    .string-slider.near-target::-webkit-slider-thumb{border-color:var(--coral);box-shadow:0 0 10px rgba(255,107,107,0.5)}
+    .string-slider.matched::-webkit-slider-thumb{border-color:#00b894;box-shadow:0 0 10px rgba(0,184,148,0.5);background:#e8f8f0}
+    .slider-labels{display:flex;justify-content:space-between;font-size:0.6rem;color:var(--gray);margin-top:3px;font-weight:600}
+    .slider-info{text-align:center;margin-top:8px;font-size:0.82rem;font-weight:600;line-height:1.6;color:var(--navy)}
+    .slider-info .snap-hint{color:var(--coral);font-weight:800;animation:pulse 1s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+    .slider-info .match-ok{color:#00b894;font-weight:800;font-size:0.95rem}
+    .slider-distance{height:4px;border-radius:2px;background:#eee;margin-top:6px;overflow:hidden;position:relative}
+    .slider-distance-fill{height:100%;border-radius:2px;transition:width 0.15s ease,background 0.3s ease}
+    .string-controls{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+    .str-btn{padding:8px 14px;border:none;border-radius:var(--radius-sm);font-size:0.8rem;font-weight:700;cursor:pointer;font-family:inherit;transition:transform var(--tr)}
+    .str-btn:active{transform:scale(0.95)}
+    .str-btn.shorter{background:var(--orange);color:white}
+    .str-btn.longer{background:var(--sage);color:white}
+    .str-btn.play-str{background:var(--purple);color:white}
+    .str-btn.play-all-str{background:var(--teal);color:white}
+    .str-btn.reset-str{background:#dfe6e9;color:var(--navy)}
+
+    /* === Piano Comparison === */
+    .piano-wrap{display:flex;justify-content:center;gap:2px;padding:12px 4px 8px;user-select:none;overflow-x:auto}
+    .piano-key{position:relative;width:42px;min-width:42px;height:120px;background:linear-gradient(180deg,#fafafa,#e8e8e8);border:2px solid #bbb;border-radius:0 0 8px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px;transition:all 0.15s ease;box-shadow:0 3px 6px rgba(0,0,0,0.1)}
+    .piano-key:active{transform:translateY(2px);box-shadow:0 1px 2px rgba(0,0,0,0.1)}
+    .piano-key.ref-key{border-color:var(--coral);background:linear-gradient(180deg,#fff0f0,#ffe0e0);box-shadow:0 0 0 2px rgba(255,107,107,0.3)}
+    .piano-key.compare-key{border-color:var(--sky);background:linear-gradient(180deg,#f0f8ff,#d0eaff);box-shadow:0 0 0 2px rgba(69,183,209,0.3)}
+    .piano-key.playing{animation:keyPress 0.3s ease}
+    @keyframes keyPress{0%{transform:translateY(0)}30%{transform:translateY(3px)}100%{transform:translateY(0)}}
+    .piano-key .key-note{font-size:0.75rem;font-weight:800;margin-bottom:2px}
+    .piano-key .key-hz{font-size:0.5rem;color:var(--gray);font-weight:600}
+    .piano-key .key-ratio{font-size:0.5rem;color:var(--coral);font-weight:700;margin-top:1px}
+    .piano-key .key-ref-tag{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:0.45rem;font-weight:800;color:white;background:var(--coral);padding:1px 5px;border-radius:8px;white-space:nowrap}
+    .piano-info{text-align:center;margin-top:14px;padding:14px;background:white;border-radius:var(--radius-sm);box-shadow:var(--shadow)}
+    .piano-info .info-title{font-size:1rem;font-weight:800;margin-bottom:4px}
+    .piano-info .info-detail{font-size:0.82rem;color:var(--gray);line-height:1.6}
+    .piano-info .info-ratio-big{font-size:1.5rem;font-weight:800;color:var(--coral);margin:6px 0}
+    .piano-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+    .piano-btn{padding:10px 16px;border:none;border-radius:var(--radius-sm);font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all var(--tr)}
+    .piano-btn:active{transform:scale(0.95)}
+    .piano-btn.play-together{background:var(--purple);color:white}
+    .piano-btn.play-seq{background:var(--teal);color:white}
+    .vote-area{display:flex;gap:8px;justify-content:center;margin-top:12px;align-items:center;flex-wrap:wrap}
+    .vote-label{font-size:0.82rem;font-weight:700;color:var(--navy)}
+    .vote-btn{padding:8px 16px;border:2px solid #ddd;border-radius:var(--radius);font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all var(--tr);background:white}
+    .vote-btn.consonant{color:#00b894;border-color:#00b894}
+    .vote-btn.consonant:active{background:#e8f8f0}
+    .vote-btn.consonant.voted{background:#00b894;color:white}
+    .vote-btn.dissonant{color:var(--coral);border-color:var(--coral)}
+    .vote-btn.dissonant:active{background:#fde8e8}
+    .vote-btn.dissonant.voted{background:var(--coral);color:white}
+    .vote-result{text-align:center;margin-top:8px;font-size:0.75rem;font-weight:600;color:var(--gray);min-height:18px}
+    .wave-canvas-wrap{margin-top:14px;background:white;border-radius:var(--radius-sm);border:1px solid #eee;overflow:hidden}
+    .wave-canvas{width:100%;height:160px;display:block}
+    .wave-legend{display:flex;gap:14px;justify-content:center;padding:6px;font-size:0.65rem;font-weight:600}
+    .wave-legend-item{display:flex;align-items:center;gap:4px}
+    .wave-legend-dot{width:10px;height:3px;border-radius:1px}
+    .wave-explain{padding:10px 12px;background:linear-gradient(135deg,#f0fff4,#e8f8f0);border-radius:8px;margin:6px 8px 4px;font-size:0.75rem;line-height:1.6;border:1px solid #b2dfdb}
+
+    .cmp-btn{padding:10px 16px;border:none;border-radius:var(--radius-sm);font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:transform var(--tr)}
+    .cmp-btn:active{transform:scale(0.95)}
+    .cmp-btn.both-play{background:var(--purple);color:white}
+
+    /* === Quiz === */
+    .quiz-levels{display:flex;gap:10px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+    .level-btn{padding:12px 20px;border:3px solid #dfe6e9;border-radius:var(--radius);background:var(--white);cursor:pointer;text-align:center;transition:all var(--tr);font-family:inherit;min-width:100px}
+    .level-btn:active{transform:scale(0.95)}
+    .level-btn.active{border-color:var(--sky);background:#e8f4fd}
+    .level-btn .level-num{font-size:1.5rem;font-weight:800}
+    .level-btn .level-name{font-size:0.7rem;font-weight:600;color:var(--gray);margin-top:2px}
+    .level-btn .level-stars{font-size:0.7rem;margin-top:4px}
+
+    .quiz-box{background:var(--white);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+    .quiz-progress{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+    .quiz-progress-bar{flex:1;height:8px;background:#dfe6e9;border-radius:4px;overflow:hidden}
+    .quiz-progress-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--sky));border-radius:4px;transition:width var(--tr)}
+    .quiz-progress-text{font-size:0.75rem;font-weight:700;color:var(--gray);min-width:40px;text-align:right}
+    .quiz-q{font-size:1rem;font-weight:700;margin-bottom:14px;line-height:1.5}
+    .quiz-listen{display:none;padding:10px 20px;border:none;border-radius:var(--radius-sm);background:var(--orange);color:white;font-size:0.9rem;font-weight:700;cursor:pointer;margin-bottom:12px;font-family:inherit}
+    .quiz-listen.show{display:inline-block}
+    .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .quiz-opt{padding:12px 10px;border:2px solid #dfe6e9;border-radius:var(--radius-sm);background:var(--white);font-size:0.85rem;font-weight:600;cursor:pointer;transition:all var(--tr);font-family:inherit;text-align:center}
+    .quiz-opt.correct{border-color:#00b894;background:#e8f8f0;color:#00b894}
+    .quiz-opt.wrong{border-color:var(--coral);background:#fde8e8;color:var(--coral);animation:shake 0.4s ease}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+    .quiz-feedback{display:none;text-align:center;padding:12px;border-radius:var(--radius-sm);margin-top:10px;font-size:1rem;font-weight:700}
+    .quiz-feedback.show{display:block;animation:fadeIn 0.3s ease}
+    .quiz-feedback.correct{background:#e8f8f0;color:#00b894}
+    .quiz-feedback.wrong{background:#fde8e8;color:var(--coral)}
+    .quiz-next{display:none;width:100%;padding:12px;margin-top:10px;border:none;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--teal),var(--sky));color:white;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit}
+    .quiz-next.show{display:block}
+    .quiz-result{display:none;text-align:center;padding:24px}
+    .quiz-result.show{display:block;animation:fadeIn 0.4s ease}
+    .quiz-result .stars{font-size:2.5rem;margin-bottom:8px}
+    .quiz-result .result-msg{font-size:1.2rem;font-weight:800;margin-bottom:4px}
+    .quiz-result .result-score{font-size:0.9rem;color:var(--gray);margin-bottom:16px}
+    .quiz-result .retry-btn{padding:12px 28px;border:none;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--coral),#ee5a5a);color:white;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit}
+
+    @media(max-width:380px){.quiz-opts{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="header"><h1><span>&#9835;</span> 소리 탐험대 <span>&#9835;</span></h1></header>
+
+  <main class="content">
+    <!-- Tab 1: Glass Cups -->
+    <div class="section active" id="sec-cups">
+      <div class="section-title">&#129371; 유리컵 악기</div>
+      <div class="section-desc">컵을 선택하고 물을 채워봐!<br>물이 많을수록 소리가 어떻게 변할까?</div>
+      <div class="card">
+        <div class="cups-row" id="cupsRow"></div>
+        <div class="cup-controls">
+          <button class="cup-btn add" id="btnAddWater">&#128167; 물 넣기</button>
+          <button class="cup-btn remove" id="btnRemoveWater">&#128165; 물 빼기</button>
+          <button class="cup-btn play-all" id="btnPlayCups">&#9654; 순서대로</button>
+          <button class="cup-btn reset" id="btnResetCups">초기화</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#128161; 왜 그럴까?</div>
+        <div id="cupExplain" style="font-size:0.82rem;line-height:1.6;color:var(--gray)">컵을 선택하고 물을 넣어보세요!</div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Strings -->
+    <div class="section" id="sec-strings">
+      <div class="section-title">&#127928; 현악기 만들기</div>
+      <div class="section-desc">피타고라스처럼 완전5도를 쌓아 음계를 만들자!</div>
+      <!-- Scaffolding guide -->
+      <div class="card scaffold-card" id="scaffoldCard">
+        <div class="scaffold-header">
+          <div class="scaffold-step" id="scaffoldStep">Step 1 / 8</div>
+          <div class="scaffold-progress"><div class="scaffold-fill" id="scaffoldFill" style="width:0%"></div></div>
+        </div>
+        <div class="scaffold-title" id="scaffoldTitle"></div>
+        <div class="scaffold-story" id="scaffoldStory"></div>
+        <div class="scaffold-action" id="scaffoldAction"></div>
+      </div>
+      <div class="card">
+        <div class="strings-area"><div class="string-instrument" id="stringInstrument"></div></div>
+        <!-- String length slider -->
+        <div class="slider-area" id="sliderArea">
+          <div class="slider-title" id="sliderTitle">현 길이 조절</div>
+          <div class="slider-track-wrap">
+            <div class="slider-markers" id="sliderMarkers"></div>
+            <div class="target-zone" id="targetZone"></div>
+            <input type="range" class="string-slider" id="stringSlider" min="20" max="100" value="100" step="1">
+            <div class="slider-labels">
+              <span>짧게 (높은음)</span><span>길게 (낮은음)</span>
+            </div>
+          </div>
+          <div class="slider-distance"><div class="slider-distance-fill" id="sliderDistFill"></div></div>
+          <div class="slider-info" id="sliderInfo"></div>
+          <button class="str-btn play-str" id="btnSnapTarget" style="background:var(--teal);margin-top:8px;display:none">목표 비율로 맞추기</button>
+        </div>
+        <div class="string-controls">
+          <button class="str-btn play-str" id="btnPlayStr">&#9654; 연주</button>
+          <button class="str-btn play-all-str" id="btnPlayAllStr">&#9654; 전체</button>
+          <button class="str-btn reset-str" id="btnResetStr">초기화</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#128161; 현의 비밀</div>
+        <div id="strExplain" style="font-size:0.82rem;line-height:1.6;color:var(--gray)">위의 안내를 따라 한 음씩 만들어보세요!</div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Piano Comparison -->
+    <div class="section" id="sec-mono">
+      <div class="section-title">&#127929; 어울림 알기</div>
+      <div class="section-desc">기본음 도와 다른 음을 비교해봐!<br>어울리는 소리일까?</div>
+      <div class="card">
+        <div class="piano-wrap" id="pianoKeys"></div>
+        <div class="piano-btns">
+          <button class="piano-btn play-together" id="btnPlayTogether">함께 듣기</button>
+          <button class="piano-btn play-seq" id="btnPlaySeq">순서대로</button>
+        </div>
+      </div>
+      <div class="card piano-info" id="pianoInfo">
+        <div class="info-title">건반을 눌러보세요!</div>
+        <div class="info-detail">도와 비교할 음을 선택하면<br>비율과 어울림을 확인할 수 있어요.</div>
+      </div>
+      <div class="card wave-card" id="waveCard" style="display:none">
+        <div class="card-title">&#127925; 소리 파형</div>
+        <div class="wave-canvas-wrap">
+          <canvas class="wave-canvas" id="waveCanvas"></canvas>
+        </div>
+        <div class="wave-legend">
+          <div class="wave-legend-item"><div class="wave-legend-dot" style="background:var(--coral)"></div> 도</div>
+          <div class="wave-legend-item"><div class="wave-legend-dot" style="background:var(--sky)"></div> 비교음</div>
+          <div class="wave-legend-item"><div class="wave-legend-dot" style="background:#00b894;width:8px;height:8px;border-radius:50%"></div> 만남점</div>
+        </div>
+        <div class="wave-explain" id="waveExplain"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Quiz -->
+    <div class="section" id="sec-quiz">
+      <div class="section-title">&#127919; 퀴즈로 확인하기</div>
+      <div class="section-desc">레벨별 퀴즈에 도전해봐!</div>
+      <div class="card" id="quizLevelArea">
+        <div class="card-title">&#127942; 레벨별 퀴즈 도전</div>
+        <div class="quiz-levels">
+          <button class="level-btn active" data-level="1"><div class="level-num">1</div><div class="level-name">기초</div><div class="level-stars" id="lv1stars">&#9734;&#9734;&#9734;</div></button>
+          <button class="level-btn" data-level="2"><div class="level-num">2</div><div class="level-name">도전</div><div class="level-stars" id="lv2stars">&#9734;&#9734;&#9734;</div></button>
+          <button class="level-btn" data-level="3"><div class="level-num">3</div><div class="level-name">고수</div><div class="level-stars" id="lv3stars">&#9734;&#9734;&#9734;</div></button>
+        </div>
+        <button class="cmp-btn both-play" id="btnStartQuiz" style="width:100%;margin-top:8px">퀴즈 시작!</button>
+      </div>
+      <div class="quiz-box" id="quizBox" style="display:none">
+        <div class="quiz-progress"><div class="quiz-progress-bar"><div class="quiz-progress-fill" id="qzFill" style="width:0%"></div></div><div class="quiz-progress-text" id="qzNum">1/5</div></div>
+        <div class="quiz-q" id="qzQ"></div>
+        <button class="quiz-listen" id="qzListen">&#128264; 소리 듣기</button>
+        <div class="quiz-opts" id="qzOpts">
+          <button class="quiz-opt" data-i="0"></button><button class="quiz-opt" data-i="1"></button>
+          <button class="quiz-opt" data-i="2"></button><button class="quiz-opt" data-i="3"></button>
+        </div>
+        <div class="quiz-feedback" id="qzFb"></div>
+        <button class="quiz-next" id="qzNext">다음 문제</button>
+      </div>
+      <div class="quiz-result" id="quizResult">
+        <div class="stars" id="resultStars"></div>
+        <div class="result-msg" id="resultMsg"></div>
+        <div class="result-score" id="resultScore"></div>
+        <button class="retry-btn" id="btnRetry">다시 도전!</button>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tab-bar">
+    <button class="tab-item active" data-tab="cups"><span class="tab-icon">&#129371;</span><span class="tab-label">유리컵악기</span></button>
+    <button class="tab-item" data-tab="strings"><span class="tab-icon">&#127928;</span><span class="tab-label">현악기</span></button>
+    <button class="tab-item" data-tab="mono"><span class="tab-icon">&#127929;</span><span class="tab-label">어울림알기</span></button>
+    <button class="tab-item" data-tab="quiz"><span class="tab-icon">&#127919;</span><span class="tab-label">퀴즈확인</span></button>
+  </nav>
+  <script src="app.js"></script>
+</body>
+</html>
